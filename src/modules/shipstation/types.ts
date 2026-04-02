@@ -5,6 +5,9 @@ export type Carrier = {
   services: {
     service_code: string
     name: string
+    domestic: boolean
+    international: boolean
+    delivery_days?: number | null
   }[]
   packages: {
     package_code: string
@@ -38,6 +41,12 @@ export type ShipStationAddress = {
 
 export type Rate = {
   rate_id: string
+  carrier_id: string
+  carrier_friendly_name: string
+  service_code: string
+  service_type: string
+  delivery_days: number | null
+  estimated_delivery_date: string | null
   shipping_amount: {
     currency: string
     amount: number

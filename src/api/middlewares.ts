@@ -3,11 +3,24 @@ import {
   validateAndTransformBody,
   authenticate,
 } from "@medusajs/framework/http"
+import { z } from "zod"
 import { PostAdminCustomerPointsSchema, PostAdminVariantPointConfigSchema } from "./admin/validators"
 import { PostStoreRedeemPointsSchema, DeleteStoreRedeemPointsSchema } from "./store/validators"
 
+const PostStoreCalculateShippingOptionSchema = z.object({
+  cart_id: z.string(),
+  data: z.record(z.unknown()).optional(),
+})
+
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/store/shipping-options/:id/calculate",
+      method: "POST",
+      middlewares: [
+        validateAndTransformBody(PostStoreCalculateShippingOptionSchema),
+      ],
+    },
     {
       matcher: "/admin/customers/:id/points",
       method: "POST",

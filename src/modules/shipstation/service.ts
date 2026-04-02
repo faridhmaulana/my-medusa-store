@@ -51,7 +51,9 @@ class ShipStationProviderService extends AbstractFulfillmentProviderService {
             id: `${carrier.carrier_id}__${service.service_code}`,
             name: service.name,
             carrier_id: carrier.carrier_id,
+            carrier_friendly_name: carrier.friendly_name,
             carrier_service_code: service.service_code,
+            delivery_days: service.delivery_days ?? null,
           })
         })
       })
@@ -114,11 +116,32 @@ class ShipStationProviderService extends AbstractFulfillmentProviderService {
         currency_code: context.currency_code,
       })
       shipment_id = shipment.shipment_id
+
+      const rate = shipment.rate_response?.rates?.[0]
+      return {
+        ...data,
+        shipment_id,
+        delivery_days: rate?.delivery_days ?? null,
+        estimated_delivery_date: rate?.estimated_delivery_date ?? null,
+        carrier_friendly_name: (optionData as any).carrier_friendly_name ?? null,
+      }
     }
 
-    return {
-      ...data,
-      shipment_id,
+    // shipment_id already exists — fetch rates to get delivery_days
+    try {
+      const rateResponse = await this.client.getShipmentRates(shipment_id!)
+      const rate = rateResponse[0]?.rates?.[0]
+      return {
+        ...data,
+        shipment_id,
+        delivery_days: rate?.delivery_days ?? null,
+        estimated_delivery_date: rate?.estimated_delivery_date ?? null,
+      }
+    } catch {
+      return {
+        ...data,
+        shipment_id,
+      }
     }
   }
 
@@ -166,10 +189,13 @@ class ShipStationProviderService extends AbstractFulfillmentProviderService {
           currency_code: context.currency_code as string,
         })
         rate = shipment.rate_response.rates[0]
+        // Store shipment_id back into data for validateFulfillmentData to reuse
+        ;(data as Record<string, unknown>).shipment_id = shipment.shipment_id
       } else {
         const rateResponse = await this.client.getShipmentRates(shipment_id)
         rate = rateResponse[0].rates[0]
       }
+
     } catch {
       return {
         calculated_amount: 0,
